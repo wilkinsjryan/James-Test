@@ -12,7 +12,7 @@
         <div class="banner-text">
             <p class="eyebrow">A page about my favorite sport</p>
             <h1>On the Green</h1>
-            <p class="tagline">Why I spend every free Saturday chasing a little white ball, and what I've learned trying to break 80.</p>
+            <p class="tagline">Why I spend every free Saturday chasing a little white ball, and what I learned on the way to breaking 80.</p>
             <div class="banner-links">
                 <a href="../index.html" class="pill">← Back to my portfolio</a>
                 <a href="webapp.html" class="pill pill-gold">Play Fore! Breaker</a>
@@ -120,6 +120,18 @@
     </div>
 
     <a href="#tee-box" class="back-to-tee">⛳ Back to the tee</a>
+
+    <script>
+        // Shrink the Tableau dashboard (1300px wide) to fit its box.
+        // On small screens it stops at 60% so the text stays readable, and the box scrolls sideways.
+        const box = document.querySelector('.tableau-box');
+        function fitDashboard() {
+            const scale = Math.max(0.6, Math.min(1, box.clientWidth / 1300));
+            box.style.setProperty('--scale', scale);
+        }
+        fitDashboard();
+        window.addEventListener('resize', fitDashboard);
+    </script>
 
 </body>
 </html>

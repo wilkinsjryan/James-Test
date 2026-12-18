@@ -238,11 +238,30 @@ a {
     border-radius: 10px;
 }
 
+/* The dashboard is wider than the main column, so its section stretches past it */
+#stats {
+    box-sizing: border-box;
+    width: min(1366px, 100vw - 60px);
+    margin-left: 50%;
+    transform: translateX(-50%);
+}
+
+/* --scale is set by the small script at the bottom of scratch.html */
+.tableau-box {
+    --scale: 1;
+    height: calc(1530px * var(--scale) + 18px);
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
 .tableau-box iframe {
-    width: 100%;
-    height: 1150px;
-    border: 1px solid #c9bf9f;
-    border-radius: 10px;
+    display: block;
+    width: 1300px;
+    height: 1530px;
+    border: none;
+    transform: scale(var(--scale));
+    transform-origin: top left;
+    margin-right: calc(1300px * (var(--scale) - 1));
 }
 
 .site-footer {
