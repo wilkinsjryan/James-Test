@@ -1,0 +1,89 @@
+/* Custom CSS 1: my overrides for the Freelancer theme.
+   Replaces the teal and navy with a golf-course green, dark green and gold. */
+
+:root {
+  --bs-primary: #1d5c3a;
+  --bs-primary-rgb: 29, 92, 58;
+  --bs-secondary: #14281d;
+  --bs-secondary-rgb: 20, 40, 29;
+  --bs-link-color: #1d5c3a;
+  --bs-link-hover-color: #123d26;
+}
+
+.bg-primary { background-color: #1d5c3a !important; }
+.bg-secondary { background-color: #14281d !important; }
+.text-primary { color: #1d5c3a !important; }
+.text-secondary { color: #14281d !important; }
+
+#mainNav .navbar-nav li.nav-item a.nav-link:hover,
+#mainNav .navbar-nav li.nav-item a.nav-link.active {
+  color: #d4af37;
+}
+
+.divider-custom .divider-custom-line { background-color: #14281d; }
+.divider-custom.divider-light .divider-custom-line { background-color: #ffffff; }
+.divider-custom .divider-custom-icon { color: #14281d; }
+.divider-custom.divider-light .divider-custom-icon { color: #ffffff; }
+
+.portfolio .portfolio-item .portfolio-item-caption { background-color: rgba(29, 92, 58, 0.9); }
+.portfolio-label { font-weight: 700; color: #14281d; }
+
+.btn-primary {
+  --bs-btn-bg: #1d5c3a;
+  --bs-btn-border-color: #1d5c3a;
+  --bs-btn-hover-bg: #123d26;
+  --bs-btn-hover-border-color: #123d26;
+  --bs-btn-active-bg: #123d26;
+}
+
+.footer { background-color: #14281d; }
+.copyright { background-color: #0c1912; }
+
+.masthead-avatar { width: 13rem; border-radius: 50%; }
+
+/* Résumé page */
+.resume-header { padding-top: calc(6rem + 74px); padding-bottom: 4rem; }
+.resume-jump a {
+  display: inline-block;
+  margin: 0.25rem;
+  padding: 0.4rem 0.9rem;
+  border: 2px solid #ffffff;
+  border-radius: 2rem;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 700;
+}
+.resume-jump a:hover { background-color: #d4af37; border-color: #d4af37; color: #14281d; }
+.resume-block, .resume-side { scroll-margin-top: 90px; }
+.resume-block { margin-bottom: 3rem; }
+.resume-entry {
+  border-left: 4px solid #d4af37;
+  padding: 0.25rem 0 0.25rem 1.25rem;
+  margin: 1.5rem 0;
+}
+.resume-date { color: #1d5c3a; font-weight: 700; white-space: nowrap; }
+.resume-org { font-style: italic; color: #4a5a50; }
+.resume-side {
+  background-color: #f7f3e8;
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+.skill-tags span {
+  display: inline-block;
+  background-color: #1d5c3a;
+  color: #ffffff;
+  border-radius: 1rem;
+  padding: 0.25rem 0.75rem;
+  margin: 0 0.3rem 0.5rem 0;
+  font-size: 0.9rem;
+}
+.award-list li { margin-bottom: 0.75rem; }
+
+.footer a { color: #d4af37; }
+.footer a:hover { color: #f0d375; }
+.footer a.btn-social { color: #ffffff; }
+.footer a.btn-social:hover { color: #14281d; }
+
+#mainNav .navbar-nav li.nav-item a.nav-link.active { background-color: #1d5c3a; color: #d4af37; }
+#mainNav .navbar-nav li.nav-item a.nav-link:active, #mainNav .navbar-nav li.nav-item a.nav-link:focus { background-color: #1d5c3a; }

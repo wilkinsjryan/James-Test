@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fore! Breaker - Golf Brick Breaker</title>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(circle at top, #24502a 0%, #10241a 70%);
+        color: #f3efe2;
+        font-family: "Segoe UI", Tahoma, Geneva, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    .topbar {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 12px 24px;
+        background: rgba(0, 0, 0, 0.35);
+    }
+    .topbar h1 {
+        margin: 0;
+        font-family: "Palatino Linotype", Palatino, Georgia, serif;
+        font-size: 28px;
+        color: #ffffff;
+    }
+    .topbar h1 span { color: #d4af37; }
+    .topbar a {
+        color: #e6efe8;
+        margin-left: 16px;
+        text-decoration: none;
+        font-weight: 600;
+    }
+    .topbar a:hover { color: #d4af37; }
+    .game-area { width: 100%; max-width: 820px; padding: 14px 10px 0; }
+
+    /* Scorecard-style HUD */
+    .hud {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        background: #f7f3e8;
+        color: #14281d;
+        border-radius: 10px 10px 0 0;
+        overflow: hidden;
+        border: 3px solid #d4af37;
+        border-bottom: none;
+    }
+    .hud div { text-align: center; padding: 6px 4px; border-right: 1px solid #d8ccab; }
+    .hud div:last-child { border-right: none; }
+    .hud small {
+        display: block;
+        font-size: 11px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: #5c6b61;
+    }
+    .hud b { font-size: 20px; }
+    .hud .under { color: #c0392b; }
+
+    .stage { position: relative; }
+    canvas {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        border: 3px solid #d4af37;
+        border-radius: 0 0 10px 10px;
+        cursor: none;
+        touch-action: none;
+        outline: none;
+    }
+    .overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(10, 25, 17, 0.78);
+        border-radius: 0 0 10px 10px;
+        padding: 16px;
+    }
+    .overlay.hidden { display: none; }
+    .card {
+        background: #f7f3e8;
+        color: #14281d;
+        border-radius: 12px;
+        border: 3px solid #d4af37;
+        padding: 20px 26px;
+        max-width: 560px;
+        width: 100%;
+        text-align: center;
+        max-height: 100%;
+        overflow-y: auto;
+    }
+    .card h2 {
+        font-family: "Palatino Linotype", Palatino, Georgia, serif;
+        margin: 0 0 6px;
+        font-size: 32px;
+        color: #1d5c3a;
+    }
+    .card p { margin: 6px 0; }
+    .card .big { font-size: 22px; font-weight: bold; }
+    .card table { border-collapse: collapse; margin: 12px auto; width: 100%; font-size: 14px; }
+    .card th, .card td { border: 1px solid #c9bf9f; padding: 4px 6px; }
+    .card th { background: #14281d; color: #ffffff; }
+    .card .res-under { background: #c0392b; color: #ffffff; font-weight: bold; }
+    .card .res-over { background: #dfe9f3; }
+    .card button {
+        margin-top: 10px;
+        background: #1d5c3a;
+        color: #ffffff;
+        border: none;
+        border-radius: 30px;
+        padding: 10px 24px;
+        font-size: 17px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    .card button:hover { background: #14281d; }
+    .card .hint { font-size: 13px; color: #5c6b61; }
+    .powerup-key {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px 14px;
+        text-align: left;
+        font-size: 14px;
+        margin: 10px 0;
+    }
+    .dot {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        line-height: 18px;
+        border-radius: 50%;
+        text-align: center;
+        font-size: 11px;
+        font-weight: bold;
+        color: #ffffff;
+        margin-right: 6px;
+    }
+    .controls-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 4px 30px;
+        font-size: 14px;
+        color: #cfdccf;
+    }
+    .controls-row button {
+        background: transparent;
+        color: #f3efe2;
+        border: 2px solid #d4af37;
+        border-radius: 20px;
+        padding: 4px 14px;
+        cursor: pointer;
+    }
+    kbd {
+        background: #f7f3e8;
+        color: #14281d;
+        border-radius: 4px;
+        padding: 0 6px;
+        font-weight: bold;
+        font-size: 12px;
+    }
+    @media (max-width: 560px) {
+        .hud b { font-size: 16px; }
+        .hud small { font-size: 9px; }
+        .card h2 { font-size: 24px; }
+    }
+</style>
+</head>
+<body>
+<div class="topbar">
+    <h1>Fore! <span>Breaker</span></h1>
+    <nav>
+        <a href="scratch.html">← Golf Page</a>
+        <a href="../index.html">Portfolio</a>
+    </nav>
+</div>
+
+<div class="game-area">
+    <div class="hud">
+        <div><small>Hole</small><b id="hud-hole">1</b></div>
+        <div><small>Par</small><b id="hud-par">-</b></div>
+        <div><small>Strokes</small><b id="hud-strokes">0</b></div>
+        <div><small>To Par</small><b id="hud-topar">E</b></div>
+        <div><small>Points</small><b id="hud-points">0</b></div>
+        <div><small>Balls</small><b id="hud-balls">●●●</b></div>
+    </div>
+    <div class="stage">
+        <canvas id="game" tabindex="0" aria-label="Golf brick breaker game"></canvas>
+        <div class="overlay" id="overlay"></div>
+    </div>
+    <div class="controls-row">
+        <span>Move: mouse, finger or <kbd>←</kbd><kbd>→</kbd> · Tee off: click or <kbd>Space</kbd> · Pause: <kbd>P</kbd></span>
+        <button id="sound-btn" type="button">Sound: On</button>
+    </div>
+</div>
+
+<script>
+(() => {
+    const W = 800, H = 600;
+    const WATER_Y = H - 34;
+    const PADDLE_Y = H - 70;
+    const COLS = 12, BRICK_H = 26, GAP = 4, TOP = 60, SIDE = 20;
+    const BRICK_W = (W - SIDE * 2 - GAP * (COLS - 1)) / COLS;
+
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const overlay = document.getElementById('overlay');
+    const hud = {
+        hole: document.getElementById('hud-hole'), par: document.getElementById('hud-par'),
+        strokes: document.getElementById('hud-strokes'), topar: document.getElementById('hud-topar'),
+        points: document.getElementById('hud-points'), balls: document.getElementById('hud-balls')
+    };
+
+    function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // ---------------- course ----------------
+    // g = turf (1 hit), s = sand bunker (2 hits), t = tree (3 hits),
+    // f = flag (1 hit, always drops a power-up), w = water hazard (unbreakable)
+    const HOLES = [
+        { name: 'The Opener', par: 28, rows: [
+            '............',
+            '.gggggggggg.',
+            '.ggggfggggg.',
+            '.gggggggggg.',
+            '.gggggggggg.'] },
+        { name: 'Bunker Alley', par: 40, rows: [
+            'ssss....ssss',
+            'gggggggggggg',
+            'gsggggggggsg',
+            'ggg.ssss.ggg',
+            'gggggfgggggg'] },
+        { name: 'The Island Green', par: 44, rows: [
+            '....wwww....',
+            '..wwggggww..',
+            '.wwgggfgggw.',
+            '..wsggggsw..',
+            'ssgg....ggss'] },
+        { name: 'Tree Line', par: 52, rows: [
+            'tgtgtgtgtgtg',
+            'gggggggggggg',
+            '..ssssssss..',
+            'f.tttttttt.f',
+            'gggggggggggg',
+            's..........s'] },
+        { name: 'The Dogleg', par: 60, rows: [
+            'tttt........',
+            'ttttgggg....',
+            'ssggggggggss',
+            '....ggggtttt',
+            '....fggggttt',
+            'wwww....wwww',
+            'gggg....gggg'] }
+    ];
+    const TYPES = {
+        g: { hp: 1, pts: 10 },
+        s: { hp: 2, pts: 25 },
+        t: { hp: 3, pts: 40 },
+        f: { hp: 1, pts: 100 },
+        w: { hp: Infinity, pts: 0 }
+    };
+    const POWERUPS = {
+        D: { name: 'Driver', desc: 'Wider putter', color: '#2e86de' },
+        M: { name: 'Mulligan', desc: 'Extra ball', color: '#27ae60' },
+        B: { name: 'Bucket', desc: 'Two more balls in play', color: '#8e44ad' },
+        C: { name: 'Calm Wind', desc: 'Slower ball', color: '#16a085' },
+        E: { name: 'Eagle', desc: 'Double points', color: '#d4a017' },
+        S: { name: 'Shank', desc: 'Tiny putter (avoid!)', color: '#c0392b' }
+    };
+    const RESULT_NAMES = { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', '0': 'Par', '1': 'Bogey', '2': 'Double Bogey', '3': 'Triple Bogey' };
+
+    // ---------------- state ----------------
+    let state = 'title';   // title, serve, play, paused, holeDone, over
+    let holeIndex, bricks, balls, drops, particles, texts;
+    let paddle, points, ballsLeft, strokes, card, effects, holeTime;
+    let soundOn = true;
+    let best = 0;
+    try { best = parseInt(localStorage.getItem('foreBreakerBest') || '0', 10) || 0; } catch (e) { best = 0; }
+
+    // ---------------- sound ----------------
+    let audio = null;
+    function beep(freq, dur, type, vol) {
+        if (!soundOn) return;
+        try {
+            if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+            const o = audio.createOscillator(), g = audio.createGain();
+            o.type = type || 'sine';
+            o.frequency.value = freq;
+            g.gain.setValueAtTime(vol || 0.08, audio.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+            o.connect(g); g.connect(audio.destination);
+            o.start(); o.stop(audio.currentTime + dur);
+        } catch (e) { /* sound not available */ }
+    }
+    document.getElementById('sound-btn').addEventListener('click', e => {
+        soundOn = !soundOn;
+        e.target.textContent = 'Sound: ' + (soundOn ? 'On' : 'Off');
+        canvas.focus();
+    });
+
+    // ---------------- setup ----------------
+    function newGame() {
+        holeIndex = 0; points = 0; ballsLeft = 3; card = [];
+        startHole();
+    }
+
+    function startHole() {
+        const hole = HOLES[holeIndex];
+        bricks = [];
+        hole.rows.forEach((row, r) => {
+            [...row].forEach((ch, c) => {
+                if (!TYPES[ch]) return;
+                bricks.push({
+                    x: SIDE + c * (BRICK_W + GAP), y: TOP + r * (BRICK_H + GAP),
+                    w: BRICK_W, h: BRICK_H, type: ch, hp: TYPES[ch].hp, maxHp: TYPES[ch].hp, flash: 0
+                });
+            });
+        });
+        strokes = 0;
+        holeTime = 0;
+        drops = []; particles = []; texts = [];
+        effects = { wide: 0, shank: 0, calm: 0, eagle: 0 };
+        paddle = { x: W / 2, w: 120, targetX: W / 2 };
+        serve();
+        addText(hole.name + ' - Par ' + hole.par, W / 2, H / 2 + 40, '#ffffff', 26, 120);
+        updateHud();
+    }
+
+    function serve() {
+        balls = [{ x: paddle.x, y: PADDLE_Y - 9, vx: 0, vy: 0, r: 8, stuck: true }];
+        state = 'serve';
+        hideOverlay();
+    }
+
+    function baseSpeed() {
+        return (5.6 + holeIndex * 0.35 + Math.min(holeTime / 3600, 1) * 1.2) * (effects.calm > 0 ? 0.7 : 1);
+    }
+
+    function launch() {
+        if (state !== 'serve') return;
+        const b = balls[0];
+        const sp = baseSpeed();
+        const ang = (Math.random() * 30 - 15) * Math.PI / 180;
+        b.vx = sp * Math.sin(ang);
+        b.vy = -sp * Math.cos(ang);
+        b.stuck = false;
+        state = 'play';
+        beep(520, 0.08, 'triangle');
+    }
+
+    // ---------------- input ----------------
+    const keys = { left: false, right: false };
+    window.addEventListener('keydown', e => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+        if (e.code === 'Space') {
+            e.preventDefault();
+            primaryAction();
+        }
+        if (e.code === 'Enter') primaryAction();
+        if (e.code === 'KeyP') togglePause();
+    });
+    window.addEventListener('keyup', e => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    });
+    function pointerToX(e) {
+        const rect = canvas.getBoundingClientRect();
+        return (e.clientX - rect.left) / rect.width * W;
+    }
+    canvas.addEventListener('pointermove', e => { if (paddle) paddle.targetX = pointerToX(e); });
+    canvas.addEventListener('pointerdown', e => {
+        canvas.focus();
+        if (paddle) paddle.targetX = pointerToX(e);
+        if (state === 'serve') launch();
+        else if (String(state).startsWith('paused')) togglePause();
+    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && (state === 'play')) togglePause(); });
+
+    function primaryAction() {
+        if (state === 'title' || state === 'over') { newGame(); canvas.focus(); }
+        else if (state === 'serve') launch();
+        else if (state === 'holeDone') nextHole();
+        else if (String(state).startsWith('paused')) togglePause();
+    }
+
+    function togglePause() {
+        if (state === 'play' || state === 'serve') {
+            state = 'paused:' + state;
+            showOverlay('<div class="card"><h2>Paused</h2><p>Take a breather between shots.</p><button type="button" data-action="resume">Resume</button><p class="hint">or press P</p></div>');
+        } else if (state.startsWith('paused')) {
+            state = state.split(':')[1];
+            hideOverlay();
+            last = performance.now();
+        }
+    }
+
+    overlay.addEventListener('click', e => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const a = btn.dataset.action;
+        if (a === 'start' || a === 'restart') newGame();
+        if (a === 'next') nextHole();
+        if (a === 'resume') togglePause();
+        canvas.focus();
+    });
+
+    // ---------------- overlays ----------------
+    function showOverlay(html) { overlay.innerHTML = html; overlay.classList.remove('hidden'); }
+    function hideOverlay() { overlay.classList.add('hidden'); }
+
+    function toParText(n) { return n === 0 ? 'E' : (n > 0 ? '+' + n : String(n)); }
+
+    function scorecardTable() {
+        let rows = '<tr><th>Hole</th><th>Name</th><th>Par</th><th>Strokes</th><th>Result</th></tr>';
+        card.forEach((h, i) => {
+            const cls = h.rel < 0 ? 'res-under' : (h.rel > 0 ? 'res-over' : '');
+            rows += '<tr><td>' + (i + 1) + '</td><td>' + h.name + '</td><td>' + h.par + '</td><td>' + h.strokes +
+                    '</td><td class="' + cls + '">' + RESULT_NAMES[h.rel] + '</td></tr>';
+        });
+        const total = card.reduce((s, h) => s + h.rel, 0);
+        rows += '<tr><th colspan="4">Total to par</th><th>' + toParText(total) + '</th></tr>';
+        return '<table>' + rows + '</table>';
+    }
+
+    function titleScreen() {
+        let key = '';
+        Object.keys(POWERUPS).forEach(k => {
+            key += '<div><span class="dot" style="background:' + POWERUPS[k].color + '">' + k + '</span><b>' + POWERUPS[k].name + '</b>: ' + POWERUPS[k].desc + '</div>';
+        });
+        showOverlay('<div class="card"><h2>Fore! Breaker</h2>' +
+            '<p>Clear each hole by knocking out the turf, sand bunkers and trees.</p>' +
+            '<p><b>Every putter hit is a stroke.</b> Clear the hole in fewer strokes than par for a birdie or eagle. ' +
+            'Lose a ball in the water and it costs you <b>2 penalty strokes</b>.</p>' +
+            '<div class="powerup-key">' + key + '</div>' +
+            '<button type="button" data-action="start">Tee It Up</button>' +
+            '<p class="hint">Best score: ' + best.toLocaleString() + ' points</p></div>');
+    }
+
+    // ---------------- gameplay helpers ----------------
+    function addText(text, x, y, color, size, life) {
+        texts.push({ text, x, y, color, size: size || 18, life: life || 60, max: life || 60 });
+    }
+
+    function burst(x, y, color, n) {
+        for (let i = 0; i < n; i++) {
+            particles.push({ x, y, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.8) * 4, life: 30 + Math.random() * 20, color });
+        }
+    }
+
+    const BRICK_COLORS = { g: '#7cc46f', s: '#e9d8a6', t: '#2f6e33', f: '#ffffff', w: '#3a8dc9' };
+
+    function hitBrick(br, ball) {
+        if (br.type === 'w') {
+            beep(220, 0.05, 'square', 0.04);
+            return;
+        }
+        br.hp--;
+        br.flash = 8;
+        if (br.hp > 0) {
+            beep(300 + br.hp * 60, 0.05, 'square', 0.05);
+            burst(ball.x, ball.y, BRICK_COLORS[br.type], 4);
+            return;
+        }
+        const mult = effects.eagle > 0 ? 2 : 1;
+        const p = TYPES[br.type].pts * mult;
+        points += p;
+        addText('+' + p, br.x + br.w / 2, br.y + br.h / 2, mult > 1 ? '#ffd166' : '#ffffff', 16, 40);
+        burst(br.x + br.w / 2, br.y + br.h / 2, BRICK_COLORS[br.type], 12);
+        beep(660, 0.06, 'triangle');
+        bricks.splice(bricks.indexOf(br), 1);
+        if (br.type === 'f' || Math.random() < 0.15) {
+            const pool = br.type === 'f' ? ['D', 'M', 'B', 'C', 'E'] : ['D', 'D', 'M', 'B', 'B', 'C', 'E', 'E', 'S', 'S'];
+            const kind = pool[Math.floor(Math.random() * pool.length)];
+            drops.push({ x: br.x + br.w / 2, y: br.y + br.h / 2, kind, vy: 2.4 });
+        }
+        if (!bricks.some(b => b.type !== 'w')) finishHole();
+        updateHud();
+    }
+
+    function catchPowerup(kind) {
+        const pu = POWERUPS[kind];
+        addText(pu.name + '!', paddle.x, PADDLE_Y - 30, pu.color, 22, 70);
+        beep(kind === 'S' ? 180 : 880, 0.15, 'sine', 0.1);
+        if (kind === 'D') { effects.wide = 900; effects.shank = 0; }
+        if (kind === 'S') { effects.shank = 600; effects.wide = 0; }
+        if (kind === 'C') effects.calm = 600;
+        if (kind === 'E') effects.eagle = 720;
+        if (kind === 'M') { ballsLeft = Math.min(ballsLeft + 1, 6); updateHud(); }
+        if (kind === 'B') {
+            const src = balls.find(b => !b.stuck) || balls[0];
+            for (let i = 0; i < 2; i++) {
+                const sp = baseSpeed();
+                const ang = (-40 + i * 80) * Math.PI / 180;
+                balls.push({ x: src.x, y: Math.min(src.y, PADDLE_Y - 20), vx: sp * Math.sin(ang), vy: -sp * Math.cos(ang), r: 8, stuck: false });
+            }
+            if (state === 'serve') launch();
+        }
+    }
+
+    function loseBall() {
+        ballsLeft--;
+        strokes += 2;
+        addText('SPLASH! +2 penalty strokes', W / 2, H / 2, '#8ecae6', 26, 90);
+        beep(140, 0.35, 'sawtooth', 0.06);
+        effects = { wide: 0, shank: 0, calm: 0, eagle: 0 };
+        drops = [];
+        updateHud();
+        if (ballsLeft <= 0) {
+            gameOver(false);
+        } else {
+            serve();
+        }
+    }
+
+    function finishHole() {
+        const hole = HOLES[holeIndex];
+        const rel = Math.max(-3, Math.min(3, Math.round((strokes - hole.par) / 4)));
+        card.push({ name: hole.name, par: hole.par, strokes, rel });
+        const bonus = Math.max(0, 1 - rel) * 500 + ballsLeft * 100;
+        points += bonus;
+        state = 'holeDone';
+        balls = [];
+        drops = [];
+        updateHud();
+        beep(784, 0.12, 'triangle'); setTimeout(() => beep(988, 0.12, 'triangle'), 120); setTimeout(() => beep(1175, 0.2, 'triangle'), 240);
+        if (holeIndex === HOLES.length - 1) {
+            gameOver(true);
+            return;
+        }
+        showOverlay('<div class="card"><h2>' + RESULT_NAMES[rel] + '!</h2>' +
+            '<p class="big">' + hole.name + ': ' + strokes + ' strokes (par ' + hole.par + ')</p>' +
+            '<p>Hole bonus: +' + bonus.toLocaleString() + ' points</p>' + scorecardTable() +
+            '<button type="button" data-action="next">Walk to Hole ' + (holeIndex + 2) + '</button>' +
+            '<p class="hint">or press Space</p></div>');
+    }
+
+    function nextHole() {
+        if (state !== 'holeDone') return;
+        holeIndex++;
+        startHole();
+    }
+
+    function gameOver(finished) {
+        state = 'over';
+        const isBest = points > best;
+        if (isBest) {
+            best = points;
+            try { localStorage.setItem('foreBreakerBest', String(best)); } catch (e) { /* ignore */ }
+        }
+        const total = card.reduce((s, h) => s + h.rel, 0);
+        showOverlay('<div class="card"><h2>' + (finished ? 'Round Complete!' : 'Out of Balls') + '</h2>' +
+            '<p class="big">' + points.toLocaleString() + ' points' + (card.length ? ' · ' + toParText(total) + ' to par' : '') + '</p>' +
+            '<p>' + (isBest ? 'New personal best!' : 'Best: ' + best.toLocaleString() + ' points') + '</p>' +
+            (card.length ? scorecardTable() : '<p>You didn\u2019t finish a hole this time. Keep your head down!</p>') +
+            '<button type="button" data-action="restart">Play Another Round</button></div>');
+    }
+
+    function updateHud() {
+        const hole = HOLES[holeIndex] || HOLES[0];
+        hud.hole.textContent = (holeIndex || 0) + 1;
+        hud.par.textContent = hole.par;
+        hud.strokes.textContent = strokes || 0;
+        const total = (card || []).reduce((s, h) => s + h.rel, 0);
+        hud.topar.textContent = toParText(total);
+        hud.topar.className = total < 0 ? 'under' : '';
+        hud.points.textContent = (points || 0).toLocaleString();
+        hud.balls.textContent = '●'.repeat(Math.max(0, ballsLeft || 0)) || '-';
+    }
+
+    // ---------------- update ----------------
+    function update(k) {
+        particles.forEach(p => { p.x += p.vx * k; p.y += p.vy * k; p.vy += 0.15 * k; p.life -= k; });
+        particles = particles.filter(p => p.life > 0);
+        texts.forEach(t => { t.life -= k; t.y -= 0.4 * k; });
+        texts = texts.filter(t => t.life > 0);
+        bricks.forEach(b => { if (b.flash > 0) b.flash -= k; });
+
+        if (state !== 'play' && state !== 'serve') return;
+        holeTime += k;
+        Object.keys(effects).forEach(e => { if (effects[e] > 0) effects[e] -= k; });
+
+        // paddle
+        const targetW = effects.wide > 0 ? 180 : (effects.shank > 0 ? 70 : 120);
+        paddle.w += (targetW - paddle.w) * 0.15 * k;
+        if (keys.left) paddle.targetX -= 10 * k;
+        if (keys.right) paddle.targetX += 10 * k;
+        paddle.targetX = Math.max(paddle.w / 2, Math.min(W - paddle.w / 2, paddle.targetX));
+        paddle.x += (paddle.targetX - paddle.x) * Math.min(1, 0.45 * k);
+
+        // falling power-ups
+        drops.forEach(d => { d.y += d.vy * k; });
+        drops = drops.filter(d => {
+            if (d.y > PADDLE_Y - 12 && d.y < PADDLE_Y + 16 && Math.abs(d.x - paddle.x) < paddle.w / 2 + 12) {
+                catchPowerup(d.kind);
+                return false;
+            }
+            return d.y < WATER_Y;
+        });
+
+        // balls
+        const speedTarget = baseSpeed();
+        for (const b of balls) {
+            if (b.stuck) {
+                b.x = paddle.x;
+                b.y = PADDLE_Y - b.r - 1;
+                continue;
+            }
+            // ease ball speed toward the target speed
+            const sp = Math.hypot(b.vx, b.vy);
+            const ns = sp + (speedTarget - sp) * 0.02 * k;
+            b.vx *= ns / sp; b.vy *= ns / sp;
+
+            const steps = Math.ceil(ns * k / 4);
+            for (let s = 0; s < steps; s++) {
+                const px = b.x, py = b.y;
+                b.x += b.vx * k / steps;
+                b.y += b.vy * k / steps;
+
+                if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx); beep(400, 0.03, 'sine', 0.03); }
+                if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx); beep(400, 0.03, 'sine', 0.03); }
+                if (b.y < b.r) { b.y = b.r; b.vy = Math.abs(b.vy); beep(400, 0.03, 'sine', 0.03); }
+
+                // putter
+                if (b.vy > 0 && b.y + b.r >= PADDLE_Y && py + b.r <= PADDLE_Y + 6 &&
+                    Math.abs(b.x - paddle.x) <= paddle.w / 2 + b.r) {
+                    const rel = Math.max(-1, Math.min(1, (b.x - paddle.x) / (paddle.w / 2)));
+                    const ang = rel * 62 * Math.PI / 180;
+                    const spd = Math.hypot(b.vx, b.vy);
+                    b.vx = spd * Math.sin(ang);
+                    b.vy = -spd * Math.cos(ang);
+                    b.y = PADDLE_Y - b.r;
+                    strokes++;
+                    updateHud();
+                    beep(330, 0.05, 'triangle', 0.07);
+                }
+
+                // bricks
+                for (const br of bricks) {
+                    const cx = Math.max(br.x, Math.min(b.x, br.x + br.w));
+                    const cy = Math.max(br.y, Math.min(b.y, br.y + br.h));
+                    if ((b.x - cx) ** 2 + (b.y - cy) ** 2 < b.r * b.r) {
+                        const wasOutsideX = px < br.x - b.r * 0.5 || px > br.x + br.w + b.r * 0.5;
+                        const wasOutsideY = py < br.y - b.r * 0.5 || py > br.y + br.h + b.r * 0.5;
+                        if (wasOutsideY && !wasOutsideX) b.vy = -b.vy;
+                        else if (wasOutsideX && !wasOutsideY) b.vx = -b.vx;
+                        else { b.vx = -b.vx; b.vy = -b.vy; }
+                        b.x = px; b.y = py;
+                        hitBrick(br, b);
+                        break;
+                    }
+                }
+                if (state !== 'play') break;
+            }
+            // keep the ball from going too flat
+            const minVy = Math.hypot(b.vx, b.vy) * 0.3;
+            if (Math.abs(b.vy) < minVy) b.vy = (b.vy < 0 ? -1 : 1) * minVy;
+            if (b.y > WATER_Y + b.r) b.lost = true;
+        }
+        if (state === 'play') {
+            const lost = balls.filter(b => b.lost);
+            lost.forEach(b => burst(b.x, WATER_Y, '#8ecae6', 14));
+            balls = balls.filter(b => !b.lost);
+            if (balls.length === 0) loseBall();
+        }
+    }
+
+    // ---------------- drawing ----------------
+    function roundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+    }
+
+    function drawCourse(t) {
+        // mowed fairway stripes
+        for (let i = 0; i < 10; i++) {
+            ctx.fillStyle = i % 2 ? '#3f8f45' : '#469b4c';
+            ctx.fillRect(i * W / 10, 0, W / 10 + 1, WATER_Y);
+        }
+        // rough along the top
+        ctx.fillStyle = '#2f6e33';
+        ctx.fillRect(0, 0, W, 10);
+        // water hazard
+        const wg = ctx.createLinearGradient(0, WATER_Y, 0, H);
+        wg.addColorStop(0, '#3a8dc9');
+        wg.addColorStop(1, '#1d5f91');
+        ctx.fillStyle = wg;
+        ctx.fillRect(0, WATER_Y, W, H - WATER_Y);
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 2;
+        for (let x = -40; x < W + 40; x += 40) {
+            const ox = (t * 0.02) % 40;
+            ctx.beginPath();
+            ctx.arc(x + ox, WATER_Y + 16, 8, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.font = 'bold 12px "Segoe UI", Arial, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('WATER HAZARD', W - 10, H - 8);
+    }
+
+    function drawBrick(br) {
+        const { x, y, w, h, type } = br;
+        if (type === 'g') {
+            ctx.fillStyle = '#7cc46f';
+            roundRect(x, y, w, h, 5); ctx.fill();
+            ctx.strokeStyle = '#5ea653'; ctx.lineWidth = 1.5;
+            for (let i = 6; i < w - 4; i += 7) {
+                ctx.beginPath(); ctx.moveTo(x + i, y + h - 4); ctx.lineTo(x + i + 2, y + h - 11); ctx.stroke();
+            }
+        } else if (type === 's') {
+            ctx.fillStyle = br.hp === 2 ? '#e9d8a6' : '#d9c189';
+            roundRect(x, y, w, h, 10); ctx.fill();
+            ctx.fillStyle = 'rgba(160,130,70,0.5)';
+            for (let i = 0; i < 6; i++) ctx.fillRect(x + 8 + i * 9, y + 8 + (i % 2) * 8, 2, 2);
+        } else if (type === 't') {
+            ctx.fillStyle = '#5b3a1e';
+            ctx.fillRect(x + w / 2 - 3, y + h - 8, 6, 8);
+            ctx.fillStyle = ['#1f4d23', '#24572a', '#2f6e33'][br.hp - 1] || '#2f6e33';
+            ctx.beginPath();
+            ctx.arc(x + w * 0.3, y + h * 0.5, h * 0.42, 0, Math.PI * 2);
+            ctx.arc(x + w * 0.5, y + h * 0.4, h * 0.5, 0, Math.PI * 2);
+            ctx.arc(x + w * 0.7, y + h * 0.5, h * 0.42, 0, Math.PI * 2);
+            ctx.fill();
+            if (br.hp < 3) {
+                ctx.fillStyle = '#c9a227';
+                for (let i = 0; i < 3 - br.hp; i++) ctx.fillRect(x + w * 0.35 + i * 12, y + 6, 4, 4);
+            }
+        } else if (type === 'f') {
+            ctx.fillStyle = '#9fdc8f';
+            roundRect(x, y, w, h, 12); ctx.fill();
+            ctx.fillStyle = '#14281d';
+            ctx.beginPath(); ctx.ellipse(x + w / 2, y + h - 6, 5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(x + w / 2, y + h - 6); ctx.lineTo(x + w / 2, y + 2); ctx.stroke();
+            ctx.fillStyle = '#c0392b';
+            ctx.beginPath(); ctx.moveTo(x + w / 2, y + 2); ctx.lineTo(x + w / 2 + 14, y + 6); ctx.lineTo(x + w / 2, y + 10); ctx.fill();
+        } else if (type === 'w') {
+            ctx.fillStyle = '#3a8dc9';
+            roundRect(x, y, w, h, 8); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(x + w * 0.35, y + h * 0.65, 6, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+            ctx.beginPath(); ctx.arc(x + w * 0.65, y + h * 0.5, 6, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+        }
+        if (br.flash > 0) {
+            ctx.fillStyle = 'rgba(255,255,255,' + (br.flash / 16) + ')';
+            roundRect(x, y, w, h, 6); ctx.fill();
+        }
+    }
+
+    function drawPutter() {
+        const x = paddle.x - paddle.w / 2, y = PADDLE_Y;
+        // shaft
+        ctx.strokeStyle = '#95a5a6';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(paddle.x + paddle.w / 2 - 14, y);
+        ctx.lineTo(paddle.x + paddle.w / 2 + 6, y + 26);
+        ctx.stroke();
+        // head
+        const g = ctx.createLinearGradient(0, y, 0, y + 16);
+        g.addColorStop(0, effects.shank > 0 ? '#e6a29a' : '#ecf0f1');
+        g.addColorStop(1, effects.shank > 0 ? '#c0392b' : '#7f8c8d');
+        ctx.fillStyle = g;
+        roundRect(x, y, paddle.w, 16, 7);
+        ctx.fill();
+        ctx.fillStyle = '#d4af37';
+        ctx.fillRect(paddle.x - 2, y + 3, 4, 10);
+    }
+
+    function drawBall(b) {
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.beginPath(); ctx.ellipse(b.x + 3, b.y + 4, b.r, b.r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d5d8dc';
+        [[-3, -2], [2, -3], [3, 2], [-2, 3], [0, 0]].forEach(([dx, dy]) => {
+            ctx.beginPath(); ctx.arc(b.x + dx, b.y + dy, 1.1, 0, Math.PI * 2); ctx.fill();
+        });
+    }
+
+    function draw(t) {
+        drawCourse(t);
+        bricks.forEach(drawBrick);
+        drops.forEach(d => {
+            const pu = POWERUPS[d.kind];
+            ctx.fillStyle = pu.color;
+            ctx.beginPath(); ctx.arc(d.x, d.y, 13, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 14px "Segoe UI", Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(d.kind, d.x, d.y + 5);
+        });
+        particles.forEach(p => {
+            ctx.globalAlpha = Math.min(1, p.life / 20);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x, p.y, 3, 3);
+        });
+        ctx.globalAlpha = 1;
+        if (paddle) drawPutter();
+        if (balls) balls.forEach(drawBall);
+
+        // active effects
+        ctx.textAlign = 'left';
+        ctx.font = 'bold 13px "Segoe UI", Arial, sans-serif';
+        let ey = WATER_Y - 10;
+        [['wide', 'D'], ['shank', 'S'], ['calm', 'C'], ['eagle', 'E']].forEach(([e, kKey]) => {
+            if (effects && effects[e] > 0) {
+                ctx.fillStyle = POWERUPS[kKey].color;
+                ctx.fillText(POWERUPS[kKey].name + ' ' + Math.ceil(effects[e] / 60) + 's', 10, ey);
+                ey -= 18;
+            }
+        });
+
+        texts.forEach(tx => {
+            ctx.globalAlpha = Math.min(1, tx.life / 20);
+            ctx.textAlign = 'center';
+            ctx.font = 'bold ' + tx.size + 'px "Segoe UI", Arial, sans-serif';
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = 'rgba(10,25,17,0.75)';
+            ctx.strokeText(tx.text, tx.x, tx.y);
+            ctx.fillStyle = tx.color;
+            ctx.fillText(tx.text, tx.x, tx.y);
+        });
+        ctx.globalAlpha = 1;
+
+        if (state === 'serve') {
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 18px "Segoe UI", Arial, sans-serif';
+            ctx.fillStyle = 'rgba(255,255,255,0.9)';
+            ctx.fillText('Click or press Space to tee off', W / 2, PADDLE_Y - 40);
+        }
+    }
+
+    // ---------------- loop ----------------
+    holeIndex = 0; points = 0; ballsLeft = 3; card = [];
+    startHole();
+    state = 'title';
+    titleScreen();
+    updateHud();
+
+    let last = performance.now();
+    function loop(now) {
+        const k = Math.min((now - last) / 16.667, 3);
+        last = now;
+        if (!String(state).startsWith('paused')) update(k);
+        draw(now);
+        requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
